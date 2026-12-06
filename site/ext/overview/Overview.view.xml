@@ -1,0 +1,352 @@
+<mvc:View
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns:core="sap.ui.core"
+  xmlns="sap.m"
+  xmlns:f="sap.f"
+  xmlns:card="sap.f.cards"
+  xmlns:l="sap.ui.layout"
+  xmlns:fb="sap.ui.comp.filterbar"
+  xmlns:viz="sap.viz.ui5.controls"
+  xmlns:vizData="sap.viz.ui5.data"
+  xmlns:vizFeeds="sap.viz.ui5.controls.common.feeds"
+  controllerName="salesregister.ext.overview.Overview"
+  height="100%">
+  <f:DynamicPage id="overviewPage" class="srOverview" fitContent="false" headerExpanded="true" showFooter="false">
+    <!-- ================= Title ================= -->
+    <f:title>
+      <f:DynamicPageTitle>
+        <f:heading>
+          <Title text="Sales Register Overview" level="H2"/>
+        </f:heading>
+        <f:expandedContent>
+          <Text text="{ov>/subtitle}"/>
+        </f:expandedContent>
+        <f:actions>
+          <SegmentedButton id="unitSwitch" selectedKey="{ov>/unit}" selectionChange=".onUnitChange" tooltip="Amount unit">
+            <items>
+              <SegmentedButtonItem key="L" text="Lakhs"/>
+              <SegmentedButtonItem key="Cr" text="Crores"/>
+            </items>
+          </SegmentedButton>
+          <Button id="refreshBtn" icon="sap-icon://refresh" tooltip="Refresh" type="Transparent" press=".onRefresh"/>
+          <MenuButton id="exportBtn" icon="sap-icon://excel-attachment" text="Export" type="Transparent">
+            <menu>
+              <Menu>
+                <MenuItem text="Summary (CSV)" icon="sap-icon://download" press=".onExportSummary"/>
+                <MenuItem text="Item list (opens list with Excel export)" icon="sap-icon://table-view" press=".onOpenList"/>
+              </Menu>
+            </menu>
+          </MenuButton>
+          <Button id="fullscreenBtn" icon="sap-icon://full-screen" tooltip="Full screen" type="Transparent" press=".onFullScreen"/>
+          <Button id="openListBtn" text="Item List" icon="sap-icon://drill-down" type="Emphasized" press=".onOpenList"/>
+        </f:actions>
+      </f:DynamicPageTitle>
+    </f:title>
+
+    <!-- ================= Filter bar ================= -->
+    <f:header>
+      <f:DynamicPageHeader pinnable="true">
+        <fb:FilterBar id="filterBar" useToolbar="false" showGoOnFB="true" showRestoreOnFB="true" showClearOnFB="false"
+          search=".onSearch" reset=".onReset" persistencyKey="salesregister.overview.filters" filterContainerWidth="13rem">
+          <fb:filterGroupItems>
+            <fb:FilterGroupItem name="salesOrgs" label="Sales Org / Company" groupName="basic" visibleInFilterBar="true">
+              <fb:control>
+                <MultiComboBox id="fSalesOrg" selectedKeys="{ov>/state/salesOrgs}"
+                  items="{path: '/SalesOrganizations', sorter: {path: 'code'}, templateShareable: false}">
+                  <core:ListItem key="{code}" text="{code} {name}" additionalText="WESL"/>
+                </MultiComboBox>
+              </fb:control>
+            </fb:FilterGroupItem>
+            <fb:FilterGroupItem name="fiscalYear" label="Fiscal Year" groupName="basic" visibleInFilterBar="true">
+              <fb:control>
+                <Select id="fFiscalYear" selectedKey="{ov>/state/fiscalYear}" forceSelection="false" items="{ov>/fiscalYears}">
+                  <core:Item key="{ov>key}" text="{ov>text}"/>
+                </Select>
+              </fb:control>
+            </fb:FilterGroupItem>
+            <fb:FilterGroupItem name="billingDate" label="Billing Date" groupName="basic" visibleInFilterBar="true">
+              <fb:control>
+                <DateRangeSelection id="fBillingDate" displayFormat="dd.MM.yyyy" valueFormat="yyyy-MM-dd" change=".onDateChange"/>
+              </fb:control>
+            </fb:FilterGroupItem>
+            <fb:FilterGroupItem name="comparison" label="Comparison Period (optional)" groupName="basic" visibleInFilterBar="true">
+              <fb:control>
+                <DateRangeSelection id="fCompare" displayFormat="dd.MM.yyyy" valueFormat="yyyy-MM-dd" change=".onDateChange"/>
+              </fb:control>
+            </fb:FilterGroupItem>
+            <fb:FilterGroupItem name="channels" label="Distribution Channel" groupName="basic" visibleInFilterBar="true">
+              <fb:control>
+                <MultiComboBox id="fChannel" selectedKeys="{ov>/state/channels}"
+                  items="{path: '/DistributionChannels', sorter: {path: 'code'}, templateShareable: false}">
+                  <core:ListItem key="{code}" text="{name}" additionalText="{code}"/>
+                </MultiComboBox>
+              </fb:control>
+            </fb:FilterGroupItem>
+            <fb:FilterGroupItem name="regions" label="Region" groupName="basic" visibleInFilterBar="true">
+              <fb:control>
+                <MultiComboBox id="fRegion" selectedKeys="{ov>/state/regions}"
+                  items="{path: '/Regions', sorter: {path: 'name'}, templateShareable: false}">
+                  <core:ListItem key="{code}" text="{name}" additionalText="{code}"/>
+                </MultiComboBox>
+              </fb:control>
+            </fb:FilterGroupItem>
+            <fb:FilterGroupItem name="customers" label="Customer" groupName="basic" visibleInFilterBar="true">
+              <fb:control>
+                <MultiComboBox id="fCustomer" selectedKeys="{ov>/state/customers}"
+                  items="{path: '/Customers', sorter: {path: 'name'}, templateShareable: false}">
+                  <core:ListItem key="{ID}" text="{name}" additionalText="{ID}"/>
+                </MultiComboBox>
+              </fb:control>
+            </fb:FilterGroupItem>
+            <fb:FilterGroupItem name="plants" label="Plant" groupName="basic" visibleInFilterBar="true">
+              <fb:control>
+                <MultiComboBox id="fPlant" selectedKeys="{ov>/state/plants}"
+                  items="{path: '/Plants', sorter: {path: 'code'}, templateShareable: false}">
+                  <core:ListItem key="{code}" text="{name}" additionalText="{code}"/>
+                </MultiComboBox>
+              </fb:control>
+            </fb:FilterGroupItem>
+            <fb:FilterGroupItem name="billingTypes" label="Billing Type" groupName="basic" visibleInFilterBar="true">
+              <fb:control>
+                <MultiComboBox id="fBillingType" selectedKeys="{ov>/state/billingTypes}"
+                  items="{path: '/BillingTypes', sorter: {path: 'code'}, templateShareable: false}">
+                  <core:ListItem key="{code}" text="{name}" additionalText="{code}"/>
+                </MultiComboBox>
+              </fb:control>
+            </fb:FilterGroupItem>
+          </fb:filterGroupItems>
+        </fb:FilterBar>
+      </f:DynamicPageHeader>
+    </f:header>
+
+    <!-- ================= Content ================= -->
+    <f:content>
+      <VBox id="overviewContent" class="srContent" busyIndicatorDelay="0" busy="{ov>/busy}">
+        <!-- Drill path -->
+        <HBox id="drillBar" class="srDrillBar" alignItems="Center" visible="{= ${ov>/state/drill}.length > 0 }">
+          <core:Icon src="sap-icon://drill-down" class="sapUiTinyMarginEnd"/>
+          <Label text="Drill path:" class="sapUiTinyMarginEnd"/>
+          <Breadcrumbs id="drillCrumbs" currentLocationText="{ov>/drillCurrent}" separatorStyle="GreaterThan"/>
+          <Button text="Clear drill-down" icon="sap-icon://clear-filter" type="Transparent" press=".onDrillReset" class="sapUiSmallMarginBegin"/>
+        </HBox>
+
+        <!-- KPI cards -->
+        <FlexBox id="kpiRow" class="srKpiRow" wrap="Wrap" justifyContent="SpaceBetween" items="{ov>/kpis}">
+          <f:Card class="srKpiCard" width="100%">
+            <f:customData>
+              <core:CustomData key="kpicolor" value="{ov>color}" writeToDom="true"/>
+              <core:CustomData key="highlight" value="{= ${ov>highlight} ? 'true' : 'false' }" writeToDom="true"/>
+            </f:customData>
+            <f:layoutData>
+              <FlexItemData growFactor="1" baseSize="0" minWidth="13rem" styleClass="srKpiItem"/>
+            </f:layoutData>
+            <f:header>
+              <card:NumericHeader title="{ov>title}" subtitle="{ov>asOn}" number="{ov>number}" scale="{ov>unit}"
+                numberSize="L" trend="{ov>trend}" details="{ov>caption}" iconSrc="{ov>icon}" iconDisplayShape="Circle"
+                iconBackgroundColor="{= ${ov>color} === 'green' ? 'Accent8' : ${ov>color} === 'orange' ? 'Accent2' : ${ov>color} === 'blue' ? 'Accent6' : ${ov>color} === 'purple' ? 'Accent5' : 'Accent7' }"
+                tooltip="{ov>tooltip}" press=".onKpiPress"/>
+            </f:header>
+          </f:Card>
+        </FlexBox>
+
+        <!-- Middle row: bar + 2 donuts -->
+        <l:Grid id="midRow" defaultSpan="XL4 L4 M12 S12" hSpacing="1" vSpacing="1" class="srRow">
+          <f:Card id="segmentCard" class="srPanel" height="23rem">
+            <f:header>
+              <card:Header title="Domestic vs Export" subtitle="Net Sales and Gross Billing ({ov>/unitLabel})" iconSrc="sap-icon://horizontal-bar-chart"/>
+            </f:header>
+            <f:content>
+              <viz:VizFrame id="segmentChart" uiConfig="{applicationSet:'fiori'}" vizType="bar" width="100%" height="19rem" selectData=".onSegmentSelect">
+                <viz:dataset>
+                  <vizData:FlattenedDataset data="{ov>/segments}">
+                    <vizData:dimensions>
+                      <vizData:DimensionDefinition name="Segment" value="{ov>label}"/>
+                    </vizData:dimensions>
+                    <vizData:measures>
+                      <vizData:MeasureDefinition name="Net Sales" value="{ov>net}"/>
+                      <vizData:MeasureDefinition name="Gross Billing" value="{ov>gross}"/>
+                    </vizData:measures>
+                  </vizData:FlattenedDataset>
+                </viz:dataset>
+                <viz:feeds>
+                  <vizFeeds:FeedItem uid="valueAxis" type="Measure" values="Net Sales,Gross Billing"/>
+                  <vizFeeds:FeedItem uid="categoryAxis" type="Dimension" values="Segment"/>
+                </viz:feeds>
+              </viz:VizFrame>
+            </f:content>
+          </f:Card>
+
+          <f:Card id="compositionCard" class="srPanel" height="23rem">
+            <f:header>
+              <card:Header title="{ov>/composition/title}" subtitle="Net Sales ({ov>/unitLabel}) · click a slice to drill down" iconSrc="sap-icon://donut-chart"/>
+            </f:header>
+            <f:content>
+              <HBox width="100%" alignItems="Center" class="srDonutBox">
+                <VBox width="100%">
+                  <layoutData><FlexItemData growFactor="1" baseSize="0" minWidth="0"/></layoutData>
+                  <viz:VizFrame id="compositionChart" uiConfig="{applicationSet:'fiori'}" vizType="donut" width="100%" height="18rem"
+                    selectData=".onCompositionSelect" visible="{= !${ov>/composition/leaf} }">
+                    <viz:dataset>
+                      <vizData:FlattenedDataset data="{ov>/composition/slices}">
+                        <vizData:dimensions>
+                          <vizData:DimensionDefinition name="Member" value="{ov>label}"/>
+                        </vizData:dimensions>
+                        <vizData:measures>
+                          <vizData:MeasureDefinition name="Net Sales" value="{ov>value}"/>
+                        </vizData:measures>
+                      </vizData:FlattenedDataset>
+                    </viz:dataset>
+                    <viz:feeds>
+                      <vizFeeds:FeedItem uid="size" type="Measure" values="Net Sales"/>
+                      <vizFeeds:FeedItem uid="color" type="Dimension" values="Member"/>
+                    </viz:feeds>
+                  </viz:VizFrame>
+                  <viz:VizFrame id="documentChart" uiConfig="{applicationSet:'fiori'}" vizType="bar" width="100%" height="18rem"
+                    selectData=".onDocumentSelect" visible="{= !!${ov>/composition/leaf} }">
+                    <viz:dataset>
+                      <vizData:FlattenedDataset data="{ov>/composition/legend}">
+                        <vizData:dimensions>
+                          <vizData:DimensionDefinition name="Billing Document" value="{ov>label}"/>
+                        </vizData:dimensions>
+                        <vizData:measures>
+                          <vizData:MeasureDefinition name="Net Sales" value="{ov>value}"/>
+                        </vizData:measures>
+                      </vizData:FlattenedDataset>
+                    </viz:dataset>
+                    <viz:feeds>
+                      <vizFeeds:FeedItem uid="valueAxis" type="Measure" values="Net Sales"/>
+                      <vizFeeds:FeedItem uid="categoryAxis" type="Dimension" values="Billing Document"/>
+                    </viz:feeds>
+                  </viz:VizFrame>
+                </VBox>
+                <List id="compositionLegend" class="srLegend" items="{ov>/composition/legend}" showSeparators="Inner" growing="true" growingThreshold="8">
+                  <layoutData><FlexItemData growFactor="1" baseSize="0" minWidth="0"/></layoutData>
+                  <CustomListItem type="Active" press=".onCompositionLegendPress">
+                    <HBox alignItems="Center" justifyContent="SpaceBetween" class="srLegendRow">
+                      <HBox alignItems="Center" class="srLegendLabel">
+                        <core:Icon src="sap-icon://color-fill" color="{ov>color}" size="0.75rem" class="sapUiTinyMarginEnd"/>
+                        <Text text="{ov>label}" wrapping="true" maxLines="2"/>
+                      </HBox>
+                      <VBox alignItems="End" class="srLegendValue">
+                        <Text text="{ov>display}"/>
+                        <Text text="{= ${ov>drawn} ? ${ov>pct}.toFixed(1) + ' %' : 'n/a' }" class="srLegendPct"/>
+                      </VBox>
+                    </HBox>
+                  </CustomListItem>
+                </List>
+              </HBox>
+            </f:content>
+          </f:Card>
+
+          <f:Card id="taxCard" class="srPanel" height="23rem">
+            <f:header>
+              <card:Header title="Tax Composition" subtitle="GST and TCS ({ov>/unitLabel})" iconSrc="sap-icon://pie-chart"/>
+            </f:header>
+            <f:content>
+              <HBox width="100%" alignItems="Center" class="srDonutBox">
+                <VBox width="100%">
+                  <layoutData><FlexItemData growFactor="1" baseSize="0" minWidth="0"/></layoutData>
+                <viz:VizFrame id="taxChart" uiConfig="{applicationSet:'fiori'}" vizType="donut" width="100%" height="18rem" selectData=".onTaxSelect">
+                  <viz:dataset>
+                    <vizData:FlattenedDataset data="{ov>/tax/slices}">
+                      <vizData:dimensions>
+                        <vizData:DimensionDefinition name="Tax" value="{ov>label}"/>
+                      </vizData:dimensions>
+                      <vizData:measures>
+                        <vizData:MeasureDefinition name="Amount" value="{ov>value}"/>
+                      </vizData:measures>
+                    </vizData:FlattenedDataset>
+                  </viz:dataset>
+                  <viz:feeds>
+                    <vizFeeds:FeedItem uid="size" type="Measure" values="Amount"/>
+                    <vizFeeds:FeedItem uid="color" type="Dimension" values="Tax"/>
+                  </viz:feeds>
+                </viz:VizFrame>
+                </VBox>
+                <List id="taxLegend" class="srLegend" items="{ov>/tax/legend}" showSeparators="Inner" growing="true" growingThreshold="8">
+                  <layoutData><FlexItemData growFactor="1" baseSize="0" minWidth="0"/></layoutData>
+                  <CustomListItem type="Active" press=".onTaxLegendPress">
+                    <HBox alignItems="Center" justifyContent="SpaceBetween" class="srLegendRow">
+                      <HBox alignItems="Center" class="srLegendLabel">
+                        <core:Icon src="sap-icon://color-fill" color="{ov>color}" size="0.75rem" class="sapUiTinyMarginEnd"/>
+                        <Text text="{ov>label}" wrapping="true" maxLines="2"/>
+                      </HBox>
+                      <VBox alignItems="End" class="srLegendValue">
+                        <Text text="{ov>display}"/>
+                        <Text text="{= ${ov>drawn} ? ${ov>pct}.toFixed(1) + ' %' : 'n/a' }" class="srLegendPct"/>
+                      </VBox>
+                    </HBox>
+                  </CustomListItem>
+                </List>
+              </HBox>
+            </f:content>
+          </f:Card>
+        </l:Grid>
+
+        <!-- Bottom row: waterfall + summary table -->
+        <l:Grid id="bottomRow" defaultSpan="XL8 L8 M12 S12" hSpacing="1" vSpacing="1" class="srRow">
+          <f:Card id="bridgeCard" class="srPanel" height="33rem">
+            <f:header>
+              <card:Header title="Sales Bridge ({ov>/unitLabel})" subtitle="Gross sales by billing type → Net Sales → GST/TCS → Gross Billing · click a step to drill" iconSrc="sap-icon://waterfall-chart"/>
+            </f:header>
+            <f:content>
+              <viz:VizFrame id="bridgeChart" uiConfig="{applicationSet:'fiori'}" vizType="waterfall" width="100%" height="28rem" selectData=".onBridgeSelect">
+                <viz:dataset>
+                  <vizData:FlattenedDataset data="{ov>/bridge}">
+                    <vizData:dimensions>
+                      <vizData:DimensionDefinition name="Step" value="{ov>label}"/>
+                      <vizData:DimensionDefinition name="Type" value="{ov>waterfallType}"/>
+                    </vizData:dimensions>
+                    <vizData:measures>
+                      <vizData:MeasureDefinition name="Amount" value="{ov>value}"/>
+                    </vizData:measures>
+                  </vizData:FlattenedDataset>
+                </viz:dataset>
+                <viz:feeds>
+                  <vizFeeds:FeedItem uid="valueAxis" type="Measure" values="Amount"/>
+                  <vizFeeds:FeedItem uid="categoryAxis" type="Dimension" values="Step"/>
+                  <vizFeeds:FeedItem uid="waterfallType" type="Dimension" values="Type"/>
+                </viz:feeds>
+              </viz:VizFrame>
+            </f:content>
+            <f:layoutData>
+              <l:GridData span="XL7 L7 M12 S12"/>
+            </f:layoutData>
+          </f:Card>
+
+          <f:Card id="summaryCard" class="srPanel" height="33rem">
+            <f:header>
+              <card:Header title="Sales Register Position ({ov>/unitLabel})" subtitle="Click a row to open the matching items" iconSrc="sap-icon://table-chart"/>
+            </f:header>
+            <f:content>
+              <Table id="summaryTable" class="srSummary sapUiSizeCompact" items="{ov>/summary}" mode="None">
+                <columns>
+                  <Column width="3rem"><Text text="Sr. No"/></Column>
+                  <Column><Text text="Particulars"/></Column>
+                  <Column hAlign="End" width="5rem"><Text text="Amount"/></Column>
+                  <Column hAlign="End" width="7.5rem"><Text text="INR"/></Column>
+                </columns>
+                <items>
+                  <ColumnListItem type="Navigation" press=".onSummaryPress">
+                    <customData>
+                      <core:CustomData key="rowtype" value="{ov>rowType}" writeToDom="true"/>
+                    </customData>
+                    <Text text="{ov>sr}"/>
+                    <Text text="{ov>particulars}"/>
+                    <ObjectNumber number="{ov>amount}" emphasized="{= ${ov>rowType} !== 'item' }"/>
+                    <Text text="{ov>inr}"/>
+                  </ColumnListItem>
+                </items>
+              </Table>
+            </f:content>
+            <f:layoutData>
+              <l:GridData span="XL5 L5 M12 S12"/>
+            </f:layoutData>
+          </f:Card>
+        </l:Grid>
+
+        <Text id="footerNote" class="srFooter" text="{ov>/footer}" width="100%" textAlign="Center"/>
+      </VBox>
+    </f:content>
+  </f:DynamicPage>
+</mvc:View>

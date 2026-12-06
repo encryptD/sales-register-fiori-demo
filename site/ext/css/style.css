@@ -1,0 +1,42 @@
+/* Sales Register Overview - dashboard styling on top of sap_horizon */
+.srOverview .srContent { padding: 0.5rem 1rem 1rem; }
+.srOverview .srDrillBar { padding: 0.25rem 0.5rem; margin-bottom: 0.5rem; background: var(--sapInformationBackgroundColor); border-radius: 0.5rem; }
+
+/* KPI cards */
+.srOverview .srKpiRow { gap: 1rem; margin-bottom: 1rem; }
+.srOverview .srKpiItem { flex: 1 1 0; }
+.srOverview .srKpiCard { border-radius: 0.75rem; }
+.srOverview .srKpiCard[data-highlight="true"] { box-shadow: 0 0 0 0.125rem var(--sapBrandColor), var(--sapContent_Shadow1); }
+.srOverview .srKpiCard .sapFCardHeader { padding: 1rem 1.25rem; }
+.srOverview .srKpiCard .sapFCardNumericHeaderMainIndicator .sapMNCValueScr { font-size: 2rem; }
+
+/* Panels */
+.srOverview .srRow { margin-bottom: 0.25rem; }
+.srOverview .srPanel { border-radius: 0.75rem; }
+.srOverview .srLegend .sapMListTblCell { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.srOverview .srLegend { font-size: 0.8125rem; }
+
+/* Summary table: lettered subtotal rows and the final total */
+.srOverview .srSummary tr[data-rowtype="subtotalA"] { background: #e7f6e9; }
+.srOverview .srSummary tr[data-rowtype="subtotalB"] { background: #fff1e5; }
+.srOverview .srSummary tr[data-rowtype="total"] { background: #e5efff; }
+.srOverview .srSummary tr[data-rowtype="subtotalA"] .sapMText,
+.srOverview .srSummary tr[data-rowtype="subtotalB"] .sapMText,
+.srOverview .srSummary tr[data-rowtype="total"] .sapMText { font-weight: bold; }
+
+.srOverview .srFooter { display: block; margin-top: 0.75rem; color: var(--sapContent_LabelColor); font-size: 0.8125rem; }
+.srOverview .srDonutBox { padding: 0 0.75rem 0.5rem 0.25rem; }
+.srOverview .srLegend .sapMLIB { padding: 0.25rem 0.25rem; min-height: 2rem; }
+.srOverview .srLegendRow { width: 100%; }
+.srOverview .srLegendLabel { min-width: 0; flex: 1 1 auto; padding-right: 0.5rem; }
+.srOverview .srLegendValue { flex: 0 0 auto; }
+.srOverview .srLegendPct { color: var(--sapContent_LabelColor); font-size: 0.75rem; }
+/* Round coloured KPI icons (explicit colours so they read the same in every theme) */
+.srOverview .srKpiCard .sapFCardIcon.sapFAvatar { width: 2.75rem; height: 2.75rem; border: none; }
+.srOverview .srKpiCard .sapFCardIcon .sapUiIcon { color: #fff !important; font-size: 1.25rem; }
+.srOverview .srKpiCard[data-kpicolor="green"] .sapFCardIcon { background: #2b7d2b !important; }
+.srOverview .srKpiCard[data-kpicolor="orange"] .sapFCardIcon { background: #e76500 !important; }
+.srOverview .srKpiCard[data-kpicolor="blue"] .sapFCardIcon { background: #0064d9 !important; }
+.srOverview .srKpiCard[data-kpicolor="purple"] .sapFCardIcon { background: #7858ff !important; }
+.srOverview .srKpiCard[data-kpicolor="teal"] .sapFCardIcon { background: #078a8a !important; }
+.srOverview .srKpiCard .sapFCardHeader { cursor: pointer; }

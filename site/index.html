@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" style="height:100%">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Register (static demo)</title>
+  <style>
+    html, body, body > div { height: 100%; margin: 0; }
+    #srBoot { position: fixed; top: 0; left: 0; width: 100%; z-index: 0; font: 14px/1.4 "72", Arial, sans-serif; color: #556b82; display: flex; align-items: center; justify-content: center; }
+  </style>
+  <!-- In-browser OData V4 service (replaces the CAP backend). Must load before UI5. -->
+  <script src="mock/odata-engine.js"></script>
+  <script src="mock/odata-mock.js"></script>
+</head>
+<body class="sapUiBody sapUiSizeCompact" id="content">
+  <div id="srBoot">Loading Sales Register demo data...</div>
+  <div
+    data-sap-ui-component
+    data-name="salesregister"
+    data-id="container"
+    data-height="100%"
+    data-settings='{ "id": "salesregister" }'
+    data-handle-validation="true"
+  ></div>
+  <script>
+    // 1. load the exported service data and $metadata, 2. install the mock, 3. bootstrap UI5 1.145.0 from the CDN
+    fetch("data/service-data.json").then(function (r) { return r.json(); }).then(function (db) {
+      window.SalesRegisterMock.install(db);
+      var boot = document.getElementById("srBoot"); if (boot) { boot.parentNode.removeChild(boot); }
+      var s = document.createElement("script");
+      s.id = "sap-ui-bootstrap";
+      s.src = "https://ui5.sap.com/1.145.0/resources/sap-ui-core.js";
+      var attrs = {
+        "data-sap-ui-theme": "sap_horizon",
+        "data-sap-ui-libs": "sap.m,sap.f,sap.ui.comp,sap.viz",
+        "data-sap-ui-resource-roots": '{ "salesregister": "./" }',
+        "data-sap-ui-on-init": "module:sap/ui/core/ComponentSupport",
+        "data-sap-ui-async": "true",
+        "data-sap-ui-compat-version": "edge",
+        "data-sap-ui-frame-options": "trusted",
+        "data-sap-ui-xx-component-preload": "off",
+        "data-sap-ui-flexibility-services": '[{ "connector": "SessionStorageConnector" }]'
+      };
+      Object.keys(attrs).forEach(function (k) { s.setAttribute(k, attrs[k]); });
+      document.head.appendChild(s);
+    }).catch(function (e) { document.getElementById("srBoot").textContent = "Could not load demo data: " + e; });
+  </script>
+</body>
+</html>

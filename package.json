@@ -1,0 +1,12 @@
+{
+  "name": "sales-register-fiori-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static GitHub Pages demo of the Sales Register SAP CAP + Fiori Elements app (OData V4 served in the browser)",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "serve": "npx http-server site -p 8080 -c-1",
+    "export-data": "node tools/export-data.js",
+    "diff-vs-cap": "node tools/diff-vs-cap.js"
+  }
+}

@@ -1,0 +1,281 @@
+{
+  "_version": "1.65.0",
+  "sap.app": {
+    "id": "salesregister",
+    "type": "application",
+    "i18n": {
+      "bundleUrl": "i18n/i18n.properties",
+      "supportedLocales": [
+        ""
+      ],
+      "fallbackLocale": ""
+    },
+    "applicationVersion": {
+      "version": "1.0.0"
+    },
+    "title": "{{appTitle}}",
+    "description": "{{appDescription}}",
+    "resources": "resources.json",
+    "sourceTemplate": {
+      "id": "@sap/generator-fiori:alp",
+      "version": "1.0.0",
+      "toolsId": "sales-register-alp"
+    },
+    "dataSources": {
+      "mainService": {
+        "uri": "odata/v4/sales-register/",
+        "type": "OData",
+        "settings": {
+          "annotations": [],
+          "odataVersion": "4.0"
+        }
+      }
+    },
+    "crossNavigation": {
+      "inbounds": {
+        "SalesRegister-display": {
+          "semanticObject": "SalesRegister",
+          "action": "display",
+          "title": "{{flpTitle}}",
+          "subTitle": "{{flpSubtitle}}",
+          "signature": {
+            "parameters": {},
+            "additionalParameters": "allowed"
+          }
+        }
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "icons": {
+      "icon": "sap-icon://sales-order-item"
+    },
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": true
+    }
+  },
+  "sap.ui5": {
+    "flexEnabled": true,
+    "dependencies": {
+      "minUI5Version": "1.145.0",
+      "libs": {
+        "sap.m": {},
+        "sap.ui.core": {},
+        "sap.f": {},
+        "sap.ui.layout": {},
+        "sap.ui.comp": {},
+        "sap.fe.core": {},
+        "sap.fe.templates": {},
+        "sap.viz": {},
+        "sap.chart": {}
+      }
+    },
+    "contentDensities": {
+      "compact": true,
+      "cozy": true
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "salesregister.i18n.i18n",
+          "supportedLocales": [
+            ""
+          ],
+          "fallbackLocale": ""
+        }
+      },
+      "": {
+        "dataSource": "mainService",
+        "preload": true,
+        "settings": {
+          "operationMode": "Server",
+          "autoExpandSelect": true,
+          "earlyRequests": true
+        }
+      },
+      "@i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "uri": "i18n/i18n.properties",
+        "settings": {
+          "supportedLocales": [
+            ""
+          ],
+          "fallbackLocale": ""
+        }
+      }
+    },
+    "resources": {
+      "css": [
+        {
+          "uri": "ext/css/style.css"
+        }
+      ]
+    },
+    "routing": {
+      "config": {},
+      "routes": [
+        {
+          "pattern": ":?query:",
+          "name": "SalesRegisterOverview",
+          "target": "SalesRegisterOverview"
+        },
+        {
+          "pattern": "SalesRegisterItems:?query:",
+          "name": "SalesRegisterItemsList",
+          "target": "SalesRegisterItemsList"
+        },
+        {
+          "pattern": "SalesRegisterItems({key}):?query:",
+          "name": "SalesRegisterItemsObjectPage",
+          "target": "SalesRegisterItemsObjectPage"
+        }
+      ],
+      "targets": {
+        "SalesRegisterOverview": {
+          "type": "Component",
+          "id": "SalesRegisterOverview",
+          "name": "sap.fe.core.fpm",
+          "options": {
+            "settings": {
+              "viewName": "salesregister.ext.overview.Overview",
+              "contextPath": "/SalesRegisterItems",
+              "navigation": {
+                "SalesRegisterItems": {
+                  "detail": {
+                    "route": "SalesRegisterItemsObjectPage"
+                  }
+                }
+              }
+            }
+          },
+          "contextPattern": ""
+        },
+        "SalesRegisterItemsList": {
+          "type": "Component",
+          "id": "SalesRegisterItemsList",
+          "name": "sap.fe.templates.ListReport",
+          "options": {
+            "settings": {
+              "contextPath": "/SalesRegisterItems",
+              "variantManagement": "Page",
+              "initialLoad": "Enabled",
+              "defaultTemplateAnnotationPath": "com.sap.vocabularies.UI.v1.SelectionPresentationVariant#ALP",
+              "views": {
+                "paths": [
+                  {
+                    "primary": [
+                      {
+                        "annotationPath": "com.sap.vocabularies.UI.v1.SelectionPresentationVariant#ALP"
+                      }
+                    ],
+                    "secondary": [
+                      {
+                        "annotationPath": "com.sap.vocabularies.UI.v1.LineItem"
+                      }
+                    ],
+                    "defaultPath": "both"
+                  }
+                ]
+              },
+              "navigation": {
+                "SalesRegisterItems": {
+                  "detail": {
+                    "route": "SalesRegisterItemsObjectPage"
+                  }
+                }
+              },
+              "keyPerformanceIndicators": {
+                "NetValue": {
+                  "model": "",
+                  "entitySet": "SalesRegisterItems",
+                  "qualifier": "NetValueKPI"
+                },
+                "TotalTax": {
+                  "model": "",
+                  "entitySet": "SalesRegisterItems",
+                  "qualifier": "TotalTaxKPI"
+                }
+              },
+              "controlConfiguration": {
+                "@com.sap.vocabularies.UI.v1.SelectionFields": {
+                  "layout": "CompactVisual",
+                  "initialLayout": "Visual",
+                  "filterFields": {
+                    "Region_code": {
+                      "visualFilter": {
+                        "valueList": "com.sap.vocabularies.Common.v1.ValueList#VFRegion"
+                      }
+                    },
+                    "DistributionChannel_code": {
+                      "visualFilter": {
+                        "valueList": "com.sap.vocabularies.Common.v1.ValueList#VFDistributionChannel"
+                      }
+                    },
+                    "Customer_ID": {
+                      "visualFilter": {
+                        "valueList": "com.sap.vocabularies.Common.v1.ValueList#VFCustomer"
+                      }
+                    }
+                  }
+                },
+                "@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "type": "ResponsiveTable",
+                    "selectionMode": "None",
+                    "enableExport": true,
+                    "condensedTableLayout": true,
+                    "personalization": {
+                      "column": true,
+                      "sort": true,
+                      "filter": true,
+                      "group": true,
+                      "aggregate": true
+                    }
+                  }
+                },
+                "@com.sap.vocabularies.UI.v1.Chart": {
+                  "chartSettings": {
+                    "showDataLabel": false
+                  }
+                }
+              }
+            }
+          },
+          "contextPattern": ""
+        },
+        "SalesRegisterItemsObjectPage": {
+          "type": "Component",
+          "id": "SalesRegisterItemsObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "options": {
+            "settings": {
+              "contextPath": "/SalesRegisterItems",
+              "editableHeaderContent": false
+            }
+          }
+        }
+      }
+    },
+    "extends": {
+      "extensions": {
+        "sap.ui.controllerExtensions": {
+          "sap.fe.templates.ListReport.ListReportController": {
+            "controllerName": "salesregister.ext.controller.ListReportExt"
+          }
+        }
+      }
+    }
+  },
+  "sap.fiori": {
+    "registrationIds": [],
+    "archeType": "analytical"
+  },
+  "sap.cloud": {
+    "public": true,
+    "service": "salesregister.service"
+  }
+}
