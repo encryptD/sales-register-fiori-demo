@@ -14,11 +14,12 @@ UI with no backend, so it can be hosted on GitHub Pages.
 
 ## What you can do
 
-- **Overview dashboard** (landing page): five KPI cards (Net Sales 70.46 L, Total Tax 3.82 L, Gross Billing 74.29 L,
-  Export Share 63.99 %, Billing Documents 72), Domestic vs Export bar, channel and tax donuts, the Sales Bridge
+- **Overview dashboard** (landing page): Net Sales 70.46 L and Export Share 63.99 %, three **Invoice Qty tiles**
+  (Distribution Channel, Region and Customer wise; 1,476 PC plus 275 WP, 60 TON, 1 KG, never added across units),
+  Domestic vs Export bar, channel donut, **Product Wise Invoice Qty** bar chart, the Sales Bridge
   waterfall and the summary table. Lakhs/Crores switch, filter bar with an optional comparison period.
-- **Drill-down:** click a channel donut slice to go Channel > Region > Customer > Billing Document. Any KPI, bar,
-  tax slice, bridge step or summary row opens the filtered **Analytical List Page** (chart, visual filters, table).
+- **Drill-down:** click a channel donut slice to go Channel > Region > Customer > Billing Document. Any tile row, product bar,
+  bridge step or summary row opens the filtered **Analytical List Page** (chart, visual filters, table).
   A row opens the **object page**.
 - Everything is read-only.
 
@@ -36,8 +37,8 @@ under any sub-path such as `https://encryptd.github.io/sales-register-fiori-demo
 
 ### Checked against the real service
 
-`tools/diff-vs-cap.js` replays 79 queries (everything the app sends while you click through it, plus extra
-`$filter`/`$apply`/`$search` cases) against a running CAP server and against the engine. All 79 responses are
+`tools/diff-vs-cap.js` replays 89 queries (everything the app sends while you click through it, plus extra
+`$filter`/`$apply`/`$search` cases) against a running CAP server and against the engine. All 89 responses are
 identical. `test/engine.test.js` checks the key totals offline (`npm test`), and the GitHub Action runs it before each deploy.
 
 ## Limitations

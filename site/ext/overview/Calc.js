@@ -113,15 +113,13 @@ sap.ui.define([], function () {
   }
 
   /**
-   * The five KPI cards.
-   * totals  : { NetValue, TotalTaxAmount, Docs, Customers, ItemCount, MaxBillingDate }
+   * The two amount KPI cards (the three Invoice Qty tiles come from buildQtyTile).
+   * totals  : { NetValue, ItemCount, MaxBillingDate }
    * exportNet: net value of export sales (sales organization WE02)
    * compare : optional totals for the comparison period
    */
   function buildKpis(totals, exportNet, unit, compare, compareExportNet) {
     var net = totals.NetValue || 0;
-    var tax = totals.TotalTaxAmount || 0;
-    var gross = net + tax;
     var share = net ? round2((exportNet / net) * 100) : 0;
     var asOn = "As on " + formatDate(totals.MaxBillingDate);
     var cmp = compare && (compare.ItemCount || 0) > 0 ? compare : null;
@@ -135,26 +133,136 @@ sap.ui.define([], function () {
       return c === null ? "" : (c >= 0 ? "+" : "") + c.toFixed(2) + "% vs comparison";
     }
     var cNet = cmp ? (cmp.NetValue || 0) : 0;
-    var cTax = cmp ? (cmp.TotalTaxAmount || 0) : 0;
     var cShare = cmp && cNet ? (compareExportNet / cNet) * 100 : 0;
     var cards = [
       { id: "net", title: "Net Sales", number: formatNumber(net, unit), unit: unitText(unit), value: formatAmount(net, unit), raw: round2(net), tooltip: formatINR(net),
-        caption: delta(net, cNet), icon: "sap-icon://wallet", color: "green", drill: {} },
-      { id: "tax", title: "Total Tax (GST + TCS)", number: formatNumber(tax, unit), unit: unitText(unit), value: formatAmount(tax, unit), raw: round2(tax), tooltip: formatINR(tax),
-        caption: delta(tax, cTax), icon: "sap-icon://receipt", color: "orange", drill: {} },
-      { id: "gross", title: "Gross Billing", number: formatNumber(gross, unit), unit: unitText(unit), value: formatAmount(gross, unit), raw: round2(gross), tooltip: formatINR(gross),
-        caption: delta(gross, cNet + cTax), icon: "sap-icon://line-chart", color: "blue", highlight: true, drill: {} },
+        caption: delta(net, cNet), icon: "sap-icon://wallet", color: "green", highlight: true, drill: {} },
       { id: "export", title: "Export Share", number: share.toFixed(2), unit: "%", value: share.toFixed(2) + " %", raw: share,
         tooltip: "Export net sales " + formatINR(exportNet) + " of " + formatINR(net),
         caption: cmp ? delta(share, cShare, true) : formatAmount(exportNet, unit) + " export net sales (WE02)",
-        icon: "sap-icon://performance", color: "purple", drill: { salesOrgs: ["WE02"] } },
-      { id: "docs", title: "Billing Documents", number: String(totals.Docs || 0), unit: "docs", value: String(totals.Docs || 0), raw: totals.Docs || 0,
-        tooltip: (totals.ItemCount || 0) + " items, " + (totals.Customers || 0) + " customers",
-        caption: cmp ? delta(totals.Docs || 0, cmp.Docs || 0) : (totals.ItemCount || 0) + " items · " + (totals.Customers || 0) + " customers",
-        icon: "sap-icon://customer", color: "teal", drill: {} }
+        icon: "sap-icon://performance", color: "purple", drill: { salesOrgs: ["WE02"] } }
     ];
     cards.forEach(function (c) { c.asOn = asOn; c.trend = c.caption.indexOf("-") === 0 ? "Down" : (c.caption.indexOf("+") === 0 ? "Up" : "None"); });
     return cards;
+  }
+
+  // ---------------------------------------------------------------- invoiced quantity
+  /**
+   * Invoiced quantity is stored in the item's sales unit (@Measures.Unit: SalesUnit), and the register mixes
+   * units (PC, WP, TON, KG), so quantities are NEVER added across units. Totals and breakdowns are kept per
+   * unit; the "dominant" unit (largest absolute total) drives the headline number and the bar lengths, and
+   * every other unit is listed next to it.
+   */
+  var QTY_DIMENSIONS = {
+    channel: { id: "qtyChannel", title: "Distribution Channel wise Invoice Qty", field: "DistributionChannel_code", text: "DistributionChannelName",
+      icon: "sap-icon://shipping-status", color: "teal" },
+    region: { id: "qtyRegion", title: "Region wise Invoice Qty", field: "Region_code", text: "RegionName",
+      icon: "sap-icon://map-2", color: "orange" },
+    customer: { id: "qtyCustomer", title: "Customer wise Invoice Qty", field: "Customer_ID", text: "CustomerName",
+      icon: "sap-icon://customer", color: "blue" },
+    product: { id: "qtyProduct", title: "Product wise Invoice Qty", field: "Material_ID", text: null }
+  };
+
+  function formatQty(v) {
+    return (Number(v) || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+  }
+
+  function round3(v) {
+    return Math.round((Number(v) || 0) * 1000) / 1000 + 0;
+  }
+
+  /** rows of groupby((SalesUnit),aggregate(InvoicedQuantity)) -> { PC: 1476, ... } */
+  function unitTotals(rows) {
+    var t = {};
+    (rows || []).forEach(function (r) {
+      var u = r.SalesUnit || "";
+      t[u] = round3((t[u] || 0) + (Number(r.InvoicedQuantity) || 0));
+    });
+    return t;
+  }
+
+  /** Unit with the largest absolute total (ties: alphabetical). */
+  function dominantUnit(totals) {
+    var units = Object.keys(totals || {});
+    units.sort(function (a, b) { return Math.abs(totals[b]) - Math.abs(totals[a]) || (a < b ? -1 : 1); });
+    return units[0] || "";
+  }
+
+  function unitOrder(totals) {
+    return Object.keys(totals).sort(function (a, b) { return Math.abs(totals[b]) - Math.abs(totals[a]) || (a < b ? -1 : 1); });
+  }
+
+  /** "1,148 PC + 229 WP + 1 KG" (largest unit first); every unit is written out. */
+  function formatPerUnit(perUnit, order) {
+    var units = order.filter(function (u) { return perUnit[u] !== undefined && perUnit[u] !== 0; });
+    if (!units.length) { return "0"; }
+    return units.map(function (u) { return formatQty(perUnit[u]) + " " + u; }).join(" · ");
+  }
+
+  /**
+   * One Invoice Qty KPI tile.
+   * spec      : QTY_DIMENSIONS entry
+   * rows      : groupby((field,text,SalesUnit),aggregate(InvoicedQuantity))
+   * totalRows : groupby((SalesUnit),aggregate(InvoicedQuantity))
+   * asOn      : "As on dd.mm.yyyy"
+   * maxRows   : number of segments listed before "+ n more"
+   */
+  function buildQtyTile(spec, rows, totalRows, asOn, maxRows) {
+    var totals = unitTotals(totalRows);
+    var order = unitOrder(totals);
+    var dom = dominantUnit(totals);
+    var others = order.filter(function (u) { return u !== dom && totals[u] !== 0; });
+    var segs = {}, keys = [];
+    (rows || []).forEach(function (r) {
+      var k = r[spec.field];
+      if (!segs[k]) { segs[k] = { key: k, label: (spec.text && r[spec.text]) || String(k), perUnit: {} }; keys.push(k); }
+      var u = r.SalesUnit || "";
+      segs[k].perUnit[u] = round3((segs[k].perUnit[u] || 0) + (Number(r.InvoicedQuantity) || 0));
+    });
+    var list = keys.map(function (k) {
+      var g = segs[k];
+      g.domQty = g.perUnit[dom] || 0;
+      return g;
+    }).sort(function (a, b) { return b.domQty - a.domQty || (a.label < b.label ? -1 : 1); });
+    var max = list.reduce(function (m, g) { return Math.max(m, g.domQty); }, 0);
+    var limit = maxRows || 6;
+    var shown = list.slice(0, limit).map(function (g) {
+      var otherUnits = unitOrder(g.perUnit).filter(function (u) { return u !== dom && g.perUnit[u] !== 0; });
+      return {
+        key: g.key, label: g.label, qty: g.domQty, unit: dom,
+        main: formatQty(g.domQty) + " " + dom,
+        extra: otherUnits.length ? "also " + otherUnits.map(function (u) { return formatQty(g.perUnit[u]) + " " + u; }).join(" · ") : "",
+        text: formatPerUnit(g.perUnit, unitOrder(g.perUnit)),
+        perUnit: g.perUnit,
+        pct: max > 0 && g.domQty > 0 ? Math.round((g.domQty / max) * 1000) / 10 : 0,
+        drill: { drill: [{ field: spec.field, value: g.key }] }
+      };
+    });
+    var more = Math.max(0, list.length - shown.length);
+    return {
+      id: spec.id, title: spec.title, number: formatQty(totals[dom] || 0), unit: dom, scaleText: dom,
+      value: formatPerUnit(totals, order), raw: totals[dom] || 0, totals: totals, dominantUnit: dom,
+      caption: others.length ? "Other units: " + others.map(function (u) { return formatQty(totals[u]) + " " + u; }).join(" · ") : "single unit: " + dom,
+      tooltip: "Invoiced quantity per unit: " + formatPerUnit(totals, order) + ". Units are never added together.",
+      asOn: asOn, icon: spec.icon, color: spec.color, trend: "None", highlight: false, drill: {},
+      rows: shown, moreCount: more, moreText: more ? "+ " + more + " more (open item list)" : "",
+      note: "Units are never added. Bars show " + dom + (others.length ? " only; other units are listed beside each row." : ".")
+    };
+  }
+
+  /**
+   * Product wise Invoice Qty chart data: one entry per material and unit, sorted by quantity (descending).
+   * rows: groupby((Material_ID,SalesUnit),aggregate(InvoicedQuantity))
+   */
+  function buildProducts(rows) {
+    var list = (rows || []).map(function (r) {
+      var unit = r.SalesUnit || "";
+      var qty = round3(r.InvoicedQuantity);
+      return { key: r.Material_ID, unit: unit, qty: qty, label: r.Material_ID + " (" + unit + ")", display: formatQty(qty) + " " + unit,
+        drill: { drill: [{ field: "Material_ID", value: r.Material_ID }] } };
+    });
+    list.sort(function (a, b) { return b.qty - a.qty || (a.label < b.label ? -1 : 1); });
+    return { items: list, totals: unitTotals(rows) };
   }
 
   function rowsByCode(rows, field) {
@@ -229,8 +337,9 @@ sap.ui.define([], function () {
     return { slices: all.filter(function (s) { return s.drawn; }), legend: all, total: round2(total) };
   }
 
-  function taxRows(taxes) {
-    return TAXES.map(function (t) { return { code: t.label, CompValue: taxes[t.prop] || 0 }; });
+  /** Commas separate multiple values in the list URL, so a comma (or %) inside a value is escaped (e.g. material names). */
+  function escapeValue(v) {
+    return String(v).replace(/%/g, "%25").replace(/,/g, "%2C");
   }
 
   /** Converts the filter state (plus extra filters) into ListReport hash query parameters. */
@@ -239,11 +348,11 @@ sap.ui.define([], function () {
     var s = Object.assign({}, state || {}, extra || {});
     s.drill = ((state && state.drill) || []).concat((extra && extra.drill) || []);
     Object.keys(MULTI_FIELDS).forEach(function (key) {
-      if (s[key] && s[key].length) { q[MULTI_FIELDS[key]] = s[key].join(","); }
+      if (s[key] && s[key].length) { q[MULTI_FIELDS[key]] = s[key].map(escapeValue).join(","); }
     });
     if (s.fiscalYear) { q.FiscalYear = s.fiscalYear; }
     if (s.dateFrom || s.dateTo) { q.BillingDate = (s.dateFrom || "") + ".." + (s.dateTo || ""); }
-    s.drill.forEach(function (d) { q[d.field] = String(d.value); });
+    s.drill.forEach(function (d) { q[d.field] = escapeValue(d.value); });
     return q;
   }
 
@@ -251,6 +360,7 @@ sap.ui.define([], function () {
     LAKH: LAKH, CRORE: CRORE, HIERARCHY: HIERARCHY, BILLING_TYPES: BILLING_TYPES, TAXES: TAXES, MULTI_FIELDS: MULTI_FIELDS,
     round2: round2, toUnit: toUnit, formatAmount: formatAmount, formatNumber: formatNumber, unitText: unitText, formatINR: formatINR, formatDate: formatDate,
     buildFilter: buildFilter, apply: apply, pctChange: pctChange, buildKpis: buildKpis, buildBridge: buildBridge,
-    buildSummary: buildSummary, buildComposition: buildComposition, taxRows: taxRows, toListQuery: toListQuery
+    buildSummary: buildSummary, buildComposition: buildComposition, toListQuery: toListQuery,
+    QTY_DIMENSIONS: QTY_DIMENSIONS, formatQty: formatQty, unitTotals: unitTotals, dominantUnit: dominantUnit, buildQtyTile: buildQtyTile, buildProducts: buildProducts
   };
 });

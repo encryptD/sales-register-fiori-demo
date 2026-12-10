@@ -9,9 +9,13 @@ sap.ui.define(["sap/ui/core/mvc/ControllerExtension"], function (ControllerExten
 
   var MANAGED = [
     "SalesOrganization_code", "DistributionChannel_code", "Region_code", "Customer_ID", "Plant_code",
-    "BillingType_code", "FiscalYear", "BillingDate", "BillingDocument",
+    "BillingType_code", "FiscalYear", "BillingDate", "BillingDocument", "Material_ID",
     "HasCGST", "HasSGST", "HasIGST", "HasTCS"
   ];
+
+  function unescapeValue(v) {
+    return v.replace(/%2C/g, ",").replace(/%25/g, "%");
+  }
 
   function findFilterBar(view) {
     return view.findAggregatedObjects(true, function (c) { return c.isA && c.isA("sap.ui.mdc.FilterBar"); })[0];
@@ -74,7 +78,7 @@ sap.ui.define(["sap/ui/core/mvc/ControllerExtension"], function (ControllerExten
             if (p[0]) { return safe(field, "GE", p[0]); }
             return safe(field, "LE", p[1]);
           }
-          return safe(field, "EQ", String(raw).split(","));
+          return safe(field, "EQ", String(raw).split(",").map(unescapeValue));
         });
         return Promise.all(steps);
       }).then(function () {

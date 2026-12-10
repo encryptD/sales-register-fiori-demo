@@ -131,32 +131,74 @@
         </HBox>
 
         <!-- KPI cards -->
-        <FlexBox id="kpiRow" class="srKpiRow" wrap="Wrap" justifyContent="SpaceBetween" items="{ov>/kpis}">
-          <f:Card class="srKpiCard" width="100%">
-            <f:customData>
-              <core:CustomData key="kpicolor" value="{ov>color}" writeToDom="true"/>
-              <core:CustomData key="highlight" value="{= ${ov>highlight} ? 'true' : 'false' }" writeToDom="true"/>
-            </f:customData>
-            <f:layoutData>
-              <FlexItemData growFactor="1" baseSize="0" minWidth="13rem" styleClass="srKpiItem"/>
-            </f:layoutData>
-            <f:header>
-              <card:NumericHeader title="{ov>title}" subtitle="{ov>asOn}" number="{ov>number}" scale="{ov>unit}"
-                numberSize="L" trend="{ov>trend}" details="{ov>caption}" iconSrc="{ov>icon}" iconDisplayShape="Circle"
-                iconBackgroundColor="{= ${ov>color} === 'green' ? 'Accent8' : ${ov>color} === 'orange' ? 'Accent2' : ${ov>color} === 'blue' ? 'Accent6' : ${ov>color} === 'purple' ? 'Accent5' : 'Accent7' }"
-                tooltip="{ov>tooltip}" press=".onKpiPress"/>
-            </f:header>
-          </f:Card>
-        </FlexBox>
+        <!-- KPI row: Net Sales + Export Share (stacked) and the three Invoice Qty tiles -->
+        <HBox id="kpiRow" class="srKpiRow" alignItems="Stretch">
+          <VBox id="amountKpis" class="srAmountKpis" items="{path: 'ov>/amountKpis', templateShareable: false}">
+            <f:Card class="srKpiCard" width="100%" height="100%">
+              <f:customData>
+                <core:CustomData key="kpicolor" value="{ov>color}" writeToDom="true"/>
+                <core:CustomData key="highlight" value="{= ${ov>highlight} ? 'true' : 'false' }" writeToDom="true"/>
+                <core:CustomData key="kpiid" value="{ov>id}" writeToDom="true"/>
+              </f:customData>
+              <f:layoutData>
+                <FlexItemData growFactor="1" baseSize="auto" styleClass="srKpiItem"/>
+              </f:layoutData>
+              <f:header>
+                <card:NumericHeader title="{ov>title}" subtitle="{ov>asOn}" number="{ov>number}" scale="{ov>unit}"
+                  numberSize="L" trend="{ov>trend}" details="{ov>caption}" detailsMaxLines="2" iconSrc="{ov>icon}" iconDisplayShape="Circle"
+                  iconBackgroundColor="{= ${ov>color} === 'green' ? 'Accent8' : 'Accent5' }"
+                  tooltip="{ov>tooltip}" press=".onKpiPress"/>
+              </f:header>
+            </f:Card>
+          </VBox>
+          <FlexBox id="qtyKpis" class="srQtyKpis" alignItems="Stretch" items="{path: 'ov>/qtyKpis', templateShareable: false}">
+            <f:Card class="srKpiCard" width="100%" height="100%">
+              <f:customData>
+                <core:CustomData key="kpicolor" value="{ov>color}" writeToDom="true"/>
+                <core:CustomData key="highlight" value="false" writeToDom="true"/>
+                <core:CustomData key="kpiid" value="{ov>id}" writeToDom="true"/>
+              </f:customData>
+              <f:layoutData>
+                <FlexItemData growFactor="1" baseSize="0" minWidth="15rem" styleClass="srKpiItem"/>
+              </f:layoutData>
+              <f:header>
+                <card:NumericHeader title="{ov>title}" subtitle="{ov>asOn}" number="{ov>number}" scale="{ov>unit}"
+                  numberSize="L" trend="None" details="{ov>caption}" detailsMaxLines="2" iconSrc="{ov>icon}" iconDisplayShape="Circle"
+                  iconBackgroundColor="{= ${ov>color} === 'teal' ? 'Accent7' : ${ov>color} === 'orange' ? 'Accent2' : 'Accent6' }"
+                  tooltip="{ov>tooltip}" press=".onKpiPress"/>
+              </f:header>
+              <f:content>
+                <VBox class="srQtyBody">
+                  <List class="srQtyList" items="{path: 'ov>rows', templateShareable: false}" showSeparators="None" noDataText="No quantity in this selection">
+                    <CustomListItem type="Active" press=".onQtyRowPress" tooltip="{ov>label}: {ov>text}">
+                      <VBox class="srQtyRow">
+                        <HBox justifyContent="SpaceBetween" alignItems="Center">
+                          <Text text="{ov>label}" maxLines="1" class="srQtyLabel"/>
+                          <Text text="{ov>main}" class="srQtyValue"/>
+                        </HBox>
+                        <HBox alignItems="Center" justifyContent="SpaceBetween">
+                          <ProgressIndicator class="srQtyBar" percentValue="{ov>pct}" showValue="false" state="None" width="50%"/>
+                          <Text text="{ov>extra}" class="srQtyExtra" maxLines="1"/>
+                        </HBox>
+                      </VBox>
+                    </CustomListItem>
+                  </List>
+                  <Link text="{ov>moreText}" visible="{= !!${ov>moreText} }" press=".onKpiPress" class="sapUiTinyMarginBegin"/>
+                  <Text text="{ov>note}" class="srQtyNote"/>
+                </VBox>
+              </f:content>
+            </f:Card>
+          </FlexBox>
+        </HBox>
 
-        <!-- Middle row: bar + 2 donuts -->
+        <!-- Middle row: Domestic vs Export bar, channel donut, Product Wise Invoice Qty -->
         <l:Grid id="midRow" defaultSpan="XL4 L4 M12 S12" hSpacing="1" vSpacing="1" class="srRow">
-          <f:Card id="segmentCard" class="srPanel" height="23rem">
+          <f:Card id="segmentCard" class="srPanel" height="27rem">
             <f:header>
               <card:Header title="Domestic vs Export" subtitle="Net Sales and Gross Billing ({ov>/unitLabel})" iconSrc="sap-icon://horizontal-bar-chart"/>
             </f:header>
             <f:content>
-              <viz:VizFrame id="segmentChart" uiConfig="{applicationSet:'fiori'}" vizType="bar" width="100%" height="19rem" selectData=".onSegmentSelect">
+              <viz:VizFrame id="segmentChart" uiConfig="{applicationSet:'fiori'}" vizType="bar" width="100%" height="23rem" selectData=".onSegmentSelect">
                 <viz:dataset>
                   <vizData:FlattenedDataset data="{ov>/segments}">
                     <vizData:dimensions>
@@ -176,7 +218,7 @@
             </f:content>
           </f:Card>
 
-          <f:Card id="compositionCard" class="srPanel" height="23rem">
+          <f:Card id="compositionCard" class="srPanel" height="27rem">
             <f:header>
               <card:Header title="{ov>/composition/title}" subtitle="Net Sales ({ov>/unitLabel}) · click a slice to drill down" iconSrc="sap-icon://donut-chart"/>
             </f:header>
@@ -238,47 +280,29 @@
             </f:content>
           </f:Card>
 
-          <f:Card id="taxCard" class="srPanel" height="23rem">
+          <f:Card id="productCard" class="srPanel" height="27rem">
             <f:header>
-              <card:Header title="Tax Composition" subtitle="GST and TCS ({ov>/unitLabel})" iconSrc="sap-icon://pie-chart"/>
+              <card:Header title="Product Wise Invoice Qty" subtitle="{= ${ov>/products/note} || 'Invoiced quantity per product, highest first · click a bar to open the items' }" iconSrc="sap-icon://product"/>
             </f:header>
             <f:content>
-              <HBox width="100%" alignItems="Center" class="srDonutBox">
-                <VBox width="100%">
-                  <layoutData><FlexItemData growFactor="1" baseSize="0" minWidth="0"/></layoutData>
-                <viz:VizFrame id="taxChart" uiConfig="{applicationSet:'fiori'}" vizType="donut" width="100%" height="18rem" selectData=".onTaxSelect">
-                  <viz:dataset>
-                    <vizData:FlattenedDataset data="{ov>/tax/slices}">
-                      <vizData:dimensions>
-                        <vizData:DimensionDefinition name="Tax" value="{ov>label}"/>
-                      </vizData:dimensions>
-                      <vizData:measures>
-                        <vizData:MeasureDefinition name="Amount" value="{ov>value}"/>
-                      </vizData:measures>
-                    </vizData:FlattenedDataset>
-                  </viz:dataset>
-                  <viz:feeds>
-                    <vizFeeds:FeedItem uid="size" type="Measure" values="Amount"/>
-                    <vizFeeds:FeedItem uid="color" type="Dimension" values="Tax"/>
-                  </viz:feeds>
-                </viz:VizFrame>
-                </VBox>
-                <List id="taxLegend" class="srLegend" items="{ov>/tax/legend}" showSeparators="Inner" growing="true" growingThreshold="8">
-                  <layoutData><FlexItemData growFactor="1" baseSize="0" minWidth="0"/></layoutData>
-                  <CustomListItem type="Active" press=".onTaxLegendPress">
-                    <HBox alignItems="Center" justifyContent="SpaceBetween" class="srLegendRow">
-                      <HBox alignItems="Center" class="srLegendLabel">
-                        <core:Icon src="sap-icon://color-fill" color="{ov>color}" size="0.75rem" class="sapUiTinyMarginEnd"/>
-                        <Text text="{ov>label}" wrapping="true" maxLines="2"/>
-                      </HBox>
-                      <VBox alignItems="End" class="srLegendValue">
-                        <Text text="{ov>display}"/>
-                        <Text text="{= ${ov>drawn} ? ${ov>pct}.toFixed(1) + ' %' : 'n/a' }" class="srLegendPct"/>
-                      </VBox>
-                    </HBox>
-                  </CustomListItem>
-                </List>
-              </HBox>
+              <viz:VizFrame id="productChart" uiConfig="{applicationSet:'fiori'}" vizType="stacked_bar" width="100%" height="23rem" selectData=".onProductSelect">
+                <viz:dataset>
+                  <vizData:FlattenedDataset data="{ov>/products/items}">
+                    <vizData:dimensions>
+                      <vizData:DimensionDefinition name="Product" value="{ov>label}"/>
+                      <vizData:DimensionDefinition name="Unit" value="{ov>unit}"/>
+                    </vizData:dimensions>
+                    <vizData:measures>
+                      <vizData:MeasureDefinition name="Invoiced Qty" value="{ov>qty}"/>
+                    </vizData:measures>
+                  </vizData:FlattenedDataset>
+                </viz:dataset>
+                <viz:feeds>
+                  <vizFeeds:FeedItem uid="valueAxis" type="Measure" values="Invoiced Qty"/>
+                  <vizFeeds:FeedItem uid="categoryAxis" type="Dimension" values="Product"/>
+                  <vizFeeds:FeedItem uid="color" type="Dimension" values="Unit"/>
+                </viz:feeds>
+              </viz:VizFrame>
             </f:content>
           </f:Card>
         </l:Grid>

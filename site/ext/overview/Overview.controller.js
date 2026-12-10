@@ -37,7 +37,7 @@ sap.ui.define([
       this._ov = new JSONModel({
         busy: false, unit: "L", unitLabel: "INR Lakhs", subtitle: "", footer: "",
         state: emptyState(), fiscalYears: [{ key: "", text: "All" }],
-        kpis: [], segments: [], composition: { slices: [], legend: [] }, tax: { slices: [], legend: [] },
+        amountKpis: [], qtyKpis: [], segments: [], composition: { slices: [], legend: [] }, products: { items: [], note: "" },
         bridge: [], summary: [], drillCurrent: ""
       });
       this._ov.setSizeLimit(1000);
@@ -97,19 +97,40 @@ sap.ui.define([
         this._query(Calc.apply(filter, "groupby((BillingType_code),aggregate(NetValue,CGSTAmount,SGSTAmount,IGSTAmount,TCSAmount))")),
         this._query(Calc.apply(filter, "groupby((" + h.field + "," + h.text + "),aggregate(NetValue))"))
       ];
+      // Invoiced quantity (never summed across units): totals per unit, per channel/region/customer and per product
+      var qd = Calc.QTY_DIMENSIONS;
+      var qtyRequests = [
+        this._query(Calc.apply(filter, "groupby((SalesUnit),aggregate(InvoicedQuantity))")),
+        this._query(Calc.apply(filter, "groupby((" + qd.channel.field + "," + qd.channel.text + ",SalesUnit),aggregate(InvoicedQuantity))")),
+        this._query(Calc.apply(filter, "groupby((" + qd.region.field + "," + qd.region.text + ",SalesUnit),aggregate(InvoicedQuantity))")),
+        this._query(Calc.apply(filter, "groupby((" + qd.customer.field + "," + qd.customer.text + ",SalesUnit),aggregate(InvoicedQuantity))")),
+        this._query(Calc.apply(filter, "groupby((" + qd.product.field + ",SalesUnit),aggregate(InvoicedQuantity))"))
+      ];
       var hasCompare = !!(state.compareFrom && state.compareTo);
       if (hasCompare) {
         var cFilter = Calc.buildFilter(state, { from: state.compareFrom, to: state.compareTo });
         requests.push(this._query(Calc.apply(cFilter, totalsAgg)), this._query(Calc.apply(cFilter, segAgg)));
       }
       ov.setProperty("/busy", true);
-      return Promise.all(requests).then(function (res) {
+      return Promise.all([Promise.all(requests), Promise.all(qtyRequests)]).then(function (all) {
+        var res = all[0], qty = all[1];
         var totals = res[0][0] || {};
         var exportNet = that._exportNet(res[1]);
         var cmp = hasCompare ? (res[4][0] || {}) : null;
         var cmpExport = hasCompare ? that._exportNet(res[5]) : 0;
         ov.setProperty("/unitLabel", Calc.unitText(unit));
-        ov.setProperty("/kpis", Calc.buildKpis(totals, exportNet, unit, cmp, cmpExport));
+        var asOnText = "As on " + Calc.formatDate(totals.MaxBillingDate);
+        ov.setProperty("/amountKpis", Calc.buildKpis(totals, exportNet, unit, cmp, cmpExport));
+        ov.setProperty("/qtyKpis", [
+          Calc.buildQtyTile(qd.channel, qty[1], qty[0], asOnText),
+          Calc.buildQtyTile(qd.region, qty[2], qty[0], asOnText),
+          Calc.buildQtyTile(qd.customer, qty[3], qty[0], asOnText)
+        ]);
+        var products = Calc.buildProducts(qty[4]);
+        var pUnits = Object.keys(products.totals);
+        products.note = pUnits.length > 1 ? "Colours = unit of measure. Quantities in different units are not added or compared." : "";
+        ov.setProperty("/products", products);
+        that._setProductColors(products.items);
         ov.setProperty("/segments", res[1].map(function (r) {
           return {
             code: r.SalesOrganization_code, label: SEGMENT_LABEL[r.SalesOrganization_code] || r.SalesOrganization_code,
@@ -131,10 +152,6 @@ sap.ui.define([
           comp.legend.forEach(function (s) { s.label = s.label + " (" + s.key + ")"; });
         }
         ov.setProperty("/composition", comp);
-
-        var taxComp = Calc.buildComposition(Calc.taxRows(bridge.taxes), "CompValue", "code", null, unit);
-        that._colorize(taxComp);
-        ov.setProperty("/tax", taxComp);
 
         var asOn = Calc.formatDate(totals.MaxBillingDate);
         ov.setProperty("/subtitle", "Company Code WESL · " + (state.fiscalYear ? "FY " + state.fiscalYear + "-" + String(Number(state.fiscalYear) + 1).slice(2) : "All fiscal years") +
@@ -178,7 +195,12 @@ sap.ui.define([
         plotArea: { colorPalette: PALETTE, dataLabel: { visible: true, type: "percentage" } }
       });
       view.byId("compositionChart").setVizProperties(donut);
-      view.byId("taxChart").setVizProperties(donut);
+      view.byId("productChart").setVizProperties(Object.assign({}, common, {
+        legend: { visible: true }, legendGroup: { layout: { position: "bottom" } },
+        plotArea: { colorPalette: PALETTE, dataLabel: { visible: true, formatString: "#,##0" }, gap: { barSpacing: 0.3 }, window: { start: "firstDataPoint", end: "lastDataPoint" } },
+        valueAxis: { title: { visible: false }, label: { formatString: "#,##0" } },
+        categoryAxis: { title: { visible: false } }
+      }));
       view.byId("documentChart").setVizProperties(Object.assign({}, common, {
         legend: { visible: false },
         plotArea: { colorPalette: ["#0070f2"], dataLabel: { visible: true, formatString: "#,##0.00" } },
@@ -190,6 +212,18 @@ sap.ui.define([
         valueAxis: { title: { visible: true, text: "Amount (in Lakhs)" } },
         categoryAxis: { title: { visible: false } }
       }));
+    },
+
+    /** Same unit = same colour in every selection (PC blue, WP green, TON orange, KG purple). */
+    _setProductColors: function (items) {
+      var fixed = { PC: "#0070f2", WP: "#36a41d", TON: "#e76500", KG: "#7858ff" };
+      var extra = [PALETTE[4], PALETTE[5], PALETTE[6], PALETTE[7]], n = 0;
+      var units = [];
+      items.forEach(function (i) { if (units.indexOf(i.unit) < 0) { units.push(i.unit); } });
+      var rules = units.map(function (u) {
+        return { dataContext: { Unit: u }, properties: { color: fixed[u] || extra[n++ % extra.length] }, displayName: u };
+      });
+      this.getView().byId("productChart").setVizProperties({ plotArea: { dataPointStyle: { rules: rules } } });
     },
 
     _setBridgeColors: function (steps) {
@@ -270,18 +304,15 @@ sap.ui.define([
       if (seg) { this.navigateToList({ salesOrgs: [seg.code] }); }
     },
 
-    onTaxSelect: function (oEvent) {
-      var label = this._selected(oEvent, "Tax");
-      if (label) { this._openTax(label); }
+    onProductSelect: function (oEvent) {
+      var label = this._selected(oEvent, "Product");
+      var item = this._ov.getProperty("/products/items").filter(function (p) { return p.label === label; })[0];
+      if (item) { this.navigateToList(item.drill); }
     },
 
-    onTaxLegendPress: function (oEvent) {
-      this._openTax(oEvent.getSource().getBindingContext("ov").getProperty("label"));
-    },
-
-    _openTax: function (label) {
-      var tax = Calc.TAXES.filter(function (t) { return t.label === label; })[0];
-      this.navigateToList(tax ? { taxFlag: tax.flag } : {});
+    /** A segment row inside an Invoice Qty tile opens the item list filtered to that channel / region / customer. */
+    onQtyRowPress: function (oEvent) {
+      this.navigateToList(oEvent.getSource().getBindingContext("ov").getObject().drill);
     },
 
     onBridgeSelect: function (oEvent) {

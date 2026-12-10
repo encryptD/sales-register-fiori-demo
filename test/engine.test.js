@@ -33,6 +33,14 @@ describe('in-browser OData engine', () => {
     assert.equal((r.body.match(/HTTP\/1.1 200 OK/g) || []).length, 2)
     assert.ok(r.body.includes('"@odata.count":5'))
   })
+  it('invoiced quantity per unit matches the Excel (PC 1476, WP 275, TON 60, KG 1) and is never added across units', () => {
+    const rows = get('SalesRegisterItems', '$apply=' + q('groupby((SalesUnit),aggregate(InvoicedQuantity))')).json.value
+    assert.deepEqual(Object.fromEntries(rows.map(r => [r.SalesUnit, r.InvoicedQuantity])), { KG: 1, PC: 1476, TON: 60, WP: 275 })
+    const ch = get('SalesRegisterItems', '$apply=' + q('groupby((DistributionChannel_code,SalesUnit),aggregate(InvoicedQuantity))')).json.value
+    assert.deepEqual(ch.filter(r => r.DistributionChannel_code === '02').map(r => [r.SalesUnit, r.InvoicedQuantity]), [['PC', 49], ['WP', 46]])
+    const mat = get('SalesRegisterItems', '$apply=' + q('groupby((Material_ID,SalesUnit),aggregate(InvoicedQuantity))')).json.value
+    assert.equal(mat.length, 9)
+  })
   it('is read-only', () => {
     assert.equal(engine.handle({ method: 'POST', path: 'SalesRegisterItems', qs: '', headers: {}, body: '{}' }).status, 405)
   })
